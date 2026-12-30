@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MidiscopeReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "file",
+    "midi_format",
+    "time_division",
+    "summary",
+    "key",
+    "tempo",
+    "chords"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "file": { "type": "string" },
+    "midi_format": { "type": "integer", "enum": [0, 1] },
+    "time_division": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "ticks_per_quarter", "smpte_fps", "ticks_per_frame"],
+      "properties": {
+        "type": { "type": "string", "enum": ["ppq", "smpte"] },
+        "ticks_per_quarter": { "type": ["integer", "null"], "minimum": 1 },
+        "smpte_fps": { "type": ["number", "null"], "enum": [24.0, 25.0, 29.97, 30.0, null] },
+        "ticks_per_frame": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "track_count",
+        "duration_sec",
+        "total_note_count",
+        "note_density",
+        "pitch_range",
+        "per_track_note_counts",
+        "time_signatures"
+      ],
+      "properties": {
+        "track_count": { "type": "integer", "minimum": 1 },
+        "duration_sec": { "type": "number", "minimum": 0.0 },
+        "total_note_count": { "type": "integer", "minimum": 0 },
+        "note_density": { "type": "number", "minimum": 0.0 },
+        "pitch_range": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["min_midi", "max_midi"],
+              "properties": {
+                "min_midi": { "type": "integer", "minimum": 0, "maximum": 127 },
+                "max_midi": { "type": "integer", "minimum": 0, "maximum": 127 }
+              }
+            }
+          ]
+        },
+        "per_track_note_counts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 0 }
+        },
+        "time_signatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tick", "time_sec", "numerator", "denominator"],
+            "properties": {
+              "tick": { "type": "integer", "minimum": 0 },
+              "time_sec": { "type": "number", "minimum": 0.0 },
+              "numerator": { "type": "integer", "minimum": 1 },
+              "denominator": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tonic", "mode", "label", "confidence", "top_candidates"],
+      "properties": {
+        "tonic": {
+          "type": ["string", "null"],
+          "enum": ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B", null]
+        },
+        "mode": { "type": ["string", "null"], "enum": ["major", "minor", null] },
+        "label": { "type": ["string", "null"] },
+        "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "top_candidates": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tonic", "mode", "label", "score"],
+            "properties": {
+              "tonic": { "type": "string" },
+              "mode": { "type": "string", "enum": ["major", "minor"] },
+              "label": { "type": "string" },
+              "score": { "type": "number", "minimum": -1.0, "maximum": 1.0 }
+            }
+          }
+        }
+      }
+    },
+    "tempo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bpm", "source", "tempo_changes"],
+      "properties": {
+        "bpm": { "type": ["number", "null"], "exclusiveMinimum": 0.0 },
+        "source": { "type": "string", "enum": ["meta", "estimated", "unestimable"] },
+        "tempo_changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tick", "time_sec", "bpm"],
+            "properties": {
+              "tick": { "type": "integer", "minimum": 0 },
+              "time_sec": { "type": "number", "minimum": 0.0 },
+              "bpm": { "type": "number", "exclusiveMinimum": 0.0 }
+            }
+          }
+        }
+      }
+    },
+    "chords": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "timeline"],
+      "properties": {
+        "method": { "type": "string", "const": "best-effort windowed triad matching" },
+        "timeline": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["start_sec", "end_sec", "root", "quality", "chord", "score"],
+            "properties": {
+              "start_sec": { "type": "number", "minimum": 0.0 },
+              "end_sec": { "type": "number", "minimum": 0.0 },
+              "root": { "type": "string" },
+              "quality": { "type": "string", "enum": ["major", "minor", "diminished", "augmented"] },
+              "chord": { "type": "string" },
+              "score": { "type": "number", "minimum": 0.65, "maximum": 1.0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
